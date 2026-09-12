@@ -2,6 +2,8 @@ __pycache__/
 .venv/
 *.env
 .dbt/
+aws/
+google-cloud-sdk/
 
 # Ne jamais committer : état Terraform (contient parfois des secrets en clair)
 *.tfstate
