@@ -1,0 +1,10 @@
+# terraform.tfvars.example
+# Copie ce fichier en "terraform.tfvars" et remplis tes propres valeurs.
+# Le fichier terraform.tfvars ne doit JAMAIS être commité sur Git (voir .gitignore).
+
+aws_region          = "eu-west-3"
+project_name        = "retail-analytics"
+environment         = "dev"
+gcp_project_id      = "ton-projet-gcp-id"   # créé sur console.cloud.google.com
+gcp_region          = "europe-west1"
+bigquery_dataset_id = "retail_analytics"
