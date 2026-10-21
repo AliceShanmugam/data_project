@@ -35,3 +35,15 @@ variable "bigquery_dataset_id" {
   type        = string
   default     = "retail_analytics"
 }
+
+variable "deploy_server" {
+  description = "Crée la VM EC2 du pipeline (true uniquement en phase 6, false sinon pour ne rien payer)"
+  type        = bool
+  default     = false
+}
+
+variable "instance_type" {
+  description = "Type de VM EC2 (t3.large = 2 vCPU, 8 Go de RAM, suffisant pour Airflow + Kafka + Spark)"
+  type        = string
+  default     = "t3.large"
+}

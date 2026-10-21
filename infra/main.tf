@@ -43,12 +43,14 @@ resource "aws_s3_object" "folders" {
 }
 
 # ---------------------------------------------------------------------------
-# 2. RÔLE IAM AWS (pour que le pipeline - ex: un job Airflow/Spark - accède à S3)
+# 2. RÔLE IAM AWS (identité de la VM : lui donne accès à S3 sans aucune clé)
 # ---------------------------------------------------------------------------
 
 resource "aws_iam_role" "pipeline_role" {
   name = "${var.project_name}-pipeline-role"
 
+  # Trust policy : seule une VM EC2 peut endosser ce rôle.
+  # C'est cohérent avec l'architecture : le pipeline tourne sur la VM définie plus bas.
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
@@ -56,7 +58,7 @@ resource "aws_iam_role" "pipeline_role" {
         Action = "sts:AssumeRole"
         Effect = "Allow"
         Principal = {
-          Service = "ec2.amazonaws.com" # à adapter si tu exécutes depuis ECS/Lambda
+          Service = "ec2.amazonaws.com"
         }
       }
     ]
@@ -97,6 +99,77 @@ resource "aws_iam_role_policy_attachment" "attach_s3_policy" {
   policy_arn = aws_iam_policy.s3_access.arn
 }
 
+# Permet de se connecter à la VM via AWS Systems Manager (Session Manager) :
+# aucun port SSH ouvert, aucune clé SSH à gérer.
+resource "aws_iam_role_policy_attachment" "attach_ssm_policy" {
+  role       = aws_iam_role.pipeline_role.name
+  policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
+}
+
+# Un "instance profile" est le conteneur qui permet d'attacher un rôle IAM à une VM EC2
+resource "aws_iam_instance_profile" "pipeline" {
+  name = "${var.project_name}-pipeline-profile"
+  role = aws_iam_role.pipeline_role.name
+}
+
+# ---------------------------------------------------------------------------
+# 2bis. SERVEUR (VM EC2) qui exécute le pipeline : Airflow, Kafka, Spark, dbt
+# Créé uniquement si deploy_server = true (phase 6 de la roadmap).
+# Tant que deploy_server = false, aucune VM n'existe et rien n'est facturé.
+# ---------------------------------------------------------------------------
+
+# Dernière image Ubuntu 24.04 officielle (publiée par Canonical)
+data "aws_ami" "ubuntu" {
+  count       = var.deploy_server ? 1 : 0
+  most_recent = true
+  owners      = ["099720109477"] # Canonical
+
+  filter {
+    name   = "name"
+    values = ["ubuntu/images/hvm-ssd-gp3/ubuntu-noble-24.04-amd64-server-*"]
+  }
+}
+
+resource "aws_instance" "pipeline_server" {
+  count                = var.deploy_server ? 1 : 0
+  ami                  = data.aws_ami.ubuntu[0].id
+  instance_type        = var.instance_type
+  iam_instance_profile = aws_iam_instance_profile.pipeline.name
+
+  # Pas de security group personnalisé : la VM utilise celui par défaut du VPC,
+  # qui n'autorise aucune connexion entrante depuis internet.
+  # L'accès se fait uniquement via SSM (voir l'output ssm_connect_command).
+
+  # IMDSv2 obligatoire (bonne pratique de sécurité AWS)
+  metadata_options {
+    http_tokens = "required"
+  }
+
+  root_block_device {
+    volume_size = 30
+    volume_type = "gp3"
+    encrypted   = true
+  }
+
+  # Script exécuté au premier démarrage : installe Docker et git
+  user_data_replace_on_change = true
+  user_data                   = <<-EOF
+    #!/bin/bash
+    set -euxo pipefail
+    apt-get update -y
+    apt-get install -y ca-certificates curl git unzip
+    curl -fsSL https://get.docker.com | sh
+    usermod -aG docker ubuntu
+  EOF
+
+  tags = {
+    Name        = "${var.project_name}-${var.environment}-server"
+    Project     = var.project_name
+    Environment = var.environment
+    ManagedBy   = "terraform"
+  }
+}
+
 # ---------------------------------------------------------------------------
 # 3. DATASET BIGQUERY (data warehouse - zone analytics pour dbt)
 # ---------------------------------------------------------------------------
@@ -135,8 +208,10 @@ resource "google_project_iam_member" "bigquery_job_user" {
   member  = "serviceAccount:${google_service_account.pipeline_sa.email}"
 }
 
-# Clé du service account, utilisée en local pour l'authentification dbt/Airflow
-# ATTENTION : ce fichier contient un secret, il ne doit JAMAIS être commité sur Git
+# Clé du service account, utilisée par dbt/Airflow (sur la VM) pour s'authentifier à BigQuery.
+# Ce bloc de code ne contient aucun secret. Le secret n'existe qu'après `terraform apply`,
+# dans terraform.tfstate (ignoré par Git) et dans l'output sensible gcp_service_account_key.
+# Ne commite jamais le fichier JSON que tu en extrairas.
 resource "google_service_account_key" "pipeline_sa_key" {
   service_account_id = google_service_account.pipeline_sa.name
 }

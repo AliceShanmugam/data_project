@@ -32,3 +32,13 @@ output "gcp_service_account_key" {
   value       = google_service_account_key.pipeline_sa_key.private_key
   sensitive   = true
 }
+
+output "server_instance_id" {
+  description = "ID de la VM EC2 (null si deploy_server = false)"
+  value       = one(aws_instance.pipeline_server[*].id)
+}
+
+output "ssm_connect_command" {
+  description = "Commande pour ouvrir un terminal sur la VM (ou la console AWS > EC2 > Connect > Session Manager)"
+  value = var.deploy_server ? "aws ssm start-session --target ${aws_instance.pipeline_server[0].id} --region ${var.aws_region}" : "Serveur non déployé (deploy_server = false)"
+}
