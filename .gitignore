@@ -1,19 +1,31 @@
-__pycache__/
-.venv/
-*.env
-.dbt/
-aws/
-google-cloud-sdk/
-
-# Ne jamais committer : état Terraform (contient parfois des secrets en clair)
+# Terraform
+.terraform/
 *.tfstate
 *.tfstate.*
-.terraform/
-.terraform.lock.hcl
-
-# Ne jamais committer : tes vraies valeurs de variables (secrets, IDs de projet)
 terraform.tfvars
-
-# Logs et fichiers de plan
 crash.log
 *.tfplan
+
+# Secrets et clés (ne jamais committer)
+*.env
+.env
+*-key.json
+service-account*.json
+credentials*.json
+
+# Outils CLI installés localement
+aws/
+google-cloud-sdk/
+awscliv2.zip
+google-cloud-cli-linux-x86_64.tar.gz
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# dbt
+target/
+dbt_packages/
+logs/
