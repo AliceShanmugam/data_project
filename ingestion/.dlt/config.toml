@@ -1,0 +1,5 @@
+# Configuration non secrète de dlt (le nom d'un bucket n'est pas un secret).
+# Remplace <TON_BUCKET> par le nom exact : `terraform output s3_bucket_name` (dossier infra/)
+[destination.filesystem]
+bucket_url = "s3://retail-analytics-dev-datalake/raw"
+ 

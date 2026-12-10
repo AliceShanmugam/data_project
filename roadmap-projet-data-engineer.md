@@ -46,7 +46,7 @@ Prérequis important : l'utilisateur IAM qui exécute Terraform doit pouvoir cr�
 
 | Catégorie | Techno | Rôle dans le projet |
 |---|---|---|
-| Ingestion batch | Airbyte ou dlt (open source) | Extraire les données source (API, CSV) vers le data lake |
+| Ingestion batch | dlt (open source) | Charger les données source (CSV Olist) vers le data lake |
 | Streaming temps réel | Apache Kafka | Simuler un flux d'événements de vente en continu |
 | Traitement distribué | Apache Spark (PySpark) | Nettoyage, agrégations à grande échelle |
 | Stockage / Data Lake | AWS S3 + format Parquet | Zone raw/staging/curated |
@@ -74,9 +74,10 @@ Prérequis important : l'utilisateur IAM qui exécute Terraform doit pouvoir cr�
 - Google Cloud Skills Boost — "Getting Started with Terraform for Google Cloud"
 
 ### Phase 2 — Ingestion batch (semaine 2)
-- Connecter une source (Fake Store API ou dataset Kaggle e-commerce) via Airbyte ou dlt
-- Charger les données brutes en Parquet dans S3 (zone raw)
-- Livrable : pipeline d'ingestion batch fonctionnel, versionné
+- Source choisie : dataset e-commerce Olist (Kaggle, 9 tables relationnelles : commandes, clients, produits, paiements...), idéal pour construire un schéma en étoile avec dbt en phase 5
+- Outil choisi : dlt (bibliothèque Python, léger à installer, adapté à ton niveau Python). Airbyte reste une alternative à mentionner dans le README
+- Charger les données brutes, sans nettoyage, en Parquet dans S3 (`s3://<bucket>/raw/olist/<table>/`)
+- Livrable : script `ingestion/olist_to_s3.py` relançable sans créer de doublons, versionné sur GitHub (sans les données : dossier `data/` ignoré par Git)
 
 **Ressources d'apprentissage :**
 - Airbyte Quickstart (docs officielles, tutoriel local via Docker) : https://docs.airbyte.com/using-airbyte/getting-started/

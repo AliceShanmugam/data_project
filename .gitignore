@@ -29,3 +29,7 @@ venv/
 target/
 dbt_packages/
 logs/
+
+# folder 
+data/
+**/.dlt/secrets.toml

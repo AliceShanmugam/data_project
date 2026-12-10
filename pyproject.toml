@@ -1,0 +1,24 @@
+[project]
+name = "data_project"
+version = "0.1.0"
+description = "Data engineering project."
+authors = [
+    {name = "AliceShanmugam",email = "alice.shanmugam@gmail.com"}
+]
+readme = "roadmap-projet-data-engineer.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "dlt[s3,parquet]",
+    "pandas",
+]
+
+[tool.poetry]
+package-mode = false
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.poetry.group.dev.dependencies]
+ipykernel = "^7.4.0"
+
